@@ -11,7 +11,7 @@ Built with Python, OpenCV, YOLO11, and OpenVINO, the system combines visual staf
 - **Person detection** — combines general YOLO11n with a specialized top-view YOLO11n model and local region-of-interest (ROI) detection.
 - **Tag-to-person association** — identifies the staff candidate using tag evidence, person detections, and spatial consistency.
 - **Temporal tracking** — combines optical flow, motion prediction, appearance matching, and person re-identification to maintain the staff trajectory across short detection gaps.
-- **Optional tracking experiments** — Florence-2 body reacquisition and continuous YOLO + BoT-SORT tracking.
+- **Optional body reacquisition** — local Florence-2 for difficult person detection cases.
 - **Structured output** — exports one prediction per source frame, presence intervals, person bounding boxes, tag locations, and annotated video.
 
 ## Architecture
@@ -45,14 +45,13 @@ flowchart TD
 | Re-identification | OpenVINO OSNet-based person embeddings and cosine similarity against directly tag-associated reference observations |
 | Export | Frame-level CSV, presence intervals, original-image XY coordinates, annotated MP4, and run diagnostics |
 
-The recommended pipeline uses ROI-based temporal tracking with ReID enabled and a minimum cosine similarity of **0.45**. Florence-2 and BoT-SORT are available as separate optional extensions.
+The recommended pipeline uses ROI-based temporal tracking with ReID enabled and a minimum cosine similarity of **0.45**. Florence-2 is available as an optional body reacquisition stage.
 
 ## Project structure
 
 ```text
 staff-tag-tracking-system/
 ├── main.py                     # Main command-line entry point
-├── experiment40.py             # Continuous tracking and A/B experiments
 ├── staff_tracker/
 │   ├── __init__.py
 │   ├── cli.py                  # Command-line arguments
@@ -66,13 +65,11 @@ staff-tag-tracking-system/
 │   ├── geometry.py              # Bounding-box and appearance utilities
 │   ├── tracking.py             # ROI-based staff tracking
 │   ├── reid.py                 # OpenVINO appearance embeddings
-│   ├── continuous.py           # Experimental BoT-SORT tracking
 │   ├── florence.py             # Optional Florence-2 body reacquisition
 │   ├── repair.py               # Short-gap repair
 │   ├── export.py               # CSV and annotated video export
 │   └── io_utils.py             # File I/O and checksum utilities
 ├── assets/templates/           # Reference staff-tag images
-├── configs/                    # BoT-SORT configuration
 ├── data/                       # Input videos (local)
 ├── models/                     # Downloaded model checkpoints (local)
 ├── scripts/download_reid.py    # ReID model downloader
@@ -81,9 +78,7 @@ staff-tag-tracking-system/
 ├── requirements.txt
 ├── requirements-reid.txt
 ├── requirements-florence.txt
-├── requirements-experiment40.txt
 ├── requirements-replay.txt
-├── EXPERIMENT40.md
 └── README.md
 ```
 
@@ -238,24 +233,9 @@ Uses a local vision-language model to recover difficult person candidates near d
 
 The default policy processes up to eight eligible misses. Use `--florence-max-calls 0` to evaluate all eligible misses, or `--florence-offline` to use cached model files only.
 
-### Continuous tracking with BoT-SORT
-
-Experiment 40 tracks all detected persons using persistent tracking IDs and Kalman-filter motion estimates. A staff association layer combines tag reconfirmation, spatial checks, and ReID-based identity recovery.
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-experiment40.txt
-.\.venv\Scripts\python.exe experiment40.py run --video data/test.mp4 --stride 2 --output outputs/botsort_run
-```
-
-See [EXPERIMENT40.md](EXPERIMENT40.md) for the tracking policy and configuration.
-
 ### Original sample comparison and replay
 
-When the original assessment clip and recorded reproduction data are available, compare ROI-based ReID with BoT-SORT using the same tag evidence:
-
-```powershell
-.\.venv\Scripts\python.exe experiment40.py compare --video data/sample.mp4 --stride 2 --output outputs/experiment40_ab
-```
+When the original assessment clip and recorded reproduction data are available, the project supports a controlled comparison using the same tag evidence.
 
 Compare the original ROI tracker with and without ReID:
 
@@ -277,14 +257,29 @@ The comparison and replay commands require the original sample; use `run` for ne
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The test suite covers adaptive sampling, tag acceptance, person association, ReID matching, tracking continuity, ambiguity handling, interpolation, and sample reproduction.
+The test suite covers adaptive sampling, tag acceptance, person association, ReID matching, ambiguity handling, interpolation, and sample reproduction.
+
+## Development approach
+
+The system evolved through several experimental directions:
+
+| Approach | Engineering decision |
+|---|---|
+| YOLOE visual-prompt detection | Replaced due to inconsistent detection of very small tags |
+| Image enhancement and tiled inference | Explored to improve small-object detection; repeated inference was computationally expensive |
+| Traditional computer vision | Adopted multi-template matching and motion-weighted search for tag localization |
+| General and overhead person detection | Combined the tag detector with YOLO-based body localization and ROI search |
+| Temporal tracking | Added optical flow, motion-adaptive sampling, and short-gap interpolation |
+| Vision-language models | Explored Gemini and local Florence-2 for difficult body localization; retained Florence-2 as an optional stage |
+| Person re-identification | Integrated local OpenVINO appearance embeddings to strengthen identity consistency during ROI tracking |
+
+The published implementation focuses on the selected ROI-based ReID pipeline.
 
 ## Technologies
 
 - **Computer vision:** Python, OpenCV, NumPy
 - **Object detection:** Ultralytics YOLO11 and UPCT top-view YOLO11
 - **Person re-identification:** OpenVINO, OSNet-based person-reidentification-retail-0288
-- **Multi-object tracking:** BoT-SORT (experimental)
 - **Vision-language model:** Florence-2 (optional)
 - **Video processing and rendering:** FFmpeg, OpenCV, Pillow
 
@@ -293,8 +288,7 @@ The test suite covers adaptive sampling, tag acceptance, person association, ReI
 - [Ultralytics YOLO11](https://docs.ultralytics.com/models/yolo11/)
 - [UPCT Top-View Detection Models](https://zenodo.org/records/15731095)
 - [Open Model Zoo: person-reidentification-retail-0288](https://github.com/openvinotoolkit/open_model_zoo/tree/master/models/intel/person-reidentification-retail-0288)
-- [Ultralytics Tracking](https://docs.ultralytics.com/modes/track/)
 - [Florence-2 Base FT](https://huggingface.co/florence-community/Florence-2-base-ft)
 - [OpenCV](https://opencv.org/)
 
-Model checkpoints, local environments, input videos, and generated outputs are managed separately from the source code. Third-party models remain subject to their respective licenses.
+Model checkpoints, virtual environments, input videos, and generated outputs are local assets. The default reference templates were derived from the development clip. Third-party models remain subject to their respective licenses.
