@@ -1,0 +1,7 @@
+{
+  "source_video_sha256": "0396717408f39d65d662d937c969dee8545258ab0b8004babcc0cebeabbc6daa",
+  "source_filename": "sample.mp4",
+  "source_frames": 1341,
+  "source_fps": 25.0,
+  "description": "Recorded sample output; not used by fresh inference. Original video supplied separately by assessment owner."
+}

@@ -1,0 +1,2 @@
+# With FFmpeg/ffprobe on PATH. Without FFmpeg, install OpenCV and NumPy as well.
+Pillow>=10

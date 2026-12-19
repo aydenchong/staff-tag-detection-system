@@ -1,0 +1,13 @@
+{
+  "source_frames": 1341,
+  "fps": 25.0,
+  "source_width_px": 960,
+  "source_height_px": 720,
+  "duration_seconds": 53.64,
+  "staff_candidate_frames": 319,
+  "candidate_seconds": 12.76,
+  "intervals": 35,
+  "xy_definition": "center of visible person bounding box, original source image pixels; x right, y down, origin top left. Tag xy is independent.",
+  "prediction_policy": "All existing body candidates retained; 0 = no positive prediction, not verified absence.",
+  "elapsed_seconds": 13.342
+}

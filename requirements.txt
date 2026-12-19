@@ -1,0 +1,5 @@
+# Fresh inference; retain the working assessment's Python/PyTorch environment where possible.
+numpy>=1.26
+Pillow>=10
+opencv-python>=4.8
+ultralytics>=8.3,<9

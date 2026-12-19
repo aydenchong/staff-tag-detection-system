@@ -1,0 +1,17 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+.pytest_cache/
+.idea/
+.vscode/
+outputs/
+models/*.pt
+models/*.pth
+models/*.safetensors
+data/*.mp4
+data/*.avi
+data/*.mov
+data/*.mkv
