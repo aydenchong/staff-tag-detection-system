@@ -1,4 +1,3 @@
-"""Multiscale rotated/perspective template matching and motion scoring."""
 import cv2
 import numpy as np
 

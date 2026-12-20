@@ -1,8 +1,3 @@
-"""Optional, within-clip person appearance matching (OpenVINO OSNet).
-
-Embeddings are held only in RAM for a tag-anchored trajectory. They are
-never used for face recognition, cross-video identity, or tag detection.
-"""
 from pathlib import Path
 import time
 import numpy as np

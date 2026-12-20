@@ -1,4 +1,3 @@
-"""Image-coordinate geometry and non-biometric appearance consistency."""
 import math
 import numpy as np
 

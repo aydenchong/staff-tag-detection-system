@@ -1,4 +1,3 @@
-"""Application orchestration. Fresh inference and sample replay are intentionally separate."""
 from __future__ import annotations
 from dataclasses import asdict
 from pathlib import Path

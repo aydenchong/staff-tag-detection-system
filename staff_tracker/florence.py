@@ -1,4 +1,3 @@
-"""Optional on-device Florence-2 person localization in unannotated tag-centered crops."""
 import math
 import time
 

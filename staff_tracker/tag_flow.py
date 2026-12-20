@@ -1,4 +1,3 @@
-"""Strict tag acceptance and independently validated Lucas-Kanade propagation."""
 from dataclasses import dataclass
 from types import SimpleNamespace
 import csv

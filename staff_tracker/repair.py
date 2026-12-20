@@ -1,4 +1,3 @@
-"""Short, conservative Florence correction of missing body boxes; original coordinates are immutable."""
 import csv
 import math
 from collections import Counter

@@ -1,4 +1,3 @@
-"""Soft COCO-person support for coarse-to-fine tag candidates."""
 import math
 from dataclasses import dataclass
 

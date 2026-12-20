@@ -1,4 +1,3 @@
-"""Small shared CSV/JSON and file identity helpers."""
 from __future__ import annotations
 import csv
 import hashlib

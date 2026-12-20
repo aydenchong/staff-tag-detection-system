@@ -1,4 +1,3 @@
-"""Frame-level and interval results, original-coordinate XY and video overlay."""
 import csv
 import json
 import math

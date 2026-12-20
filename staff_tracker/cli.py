@@ -1,4 +1,3 @@
-"""Single command-line interface for the staff tracking system."""
 import argparse
 from pathlib import Path
 from .config import ROOT, TrackingConfig, FlorenceConfig

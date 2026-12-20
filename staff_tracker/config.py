@@ -1,4 +1,3 @@
-"""Default parameters from the selected adaptive CV/YOLO tracking experiment."""
 from dataclasses import dataclass
 from pathlib import Path
 

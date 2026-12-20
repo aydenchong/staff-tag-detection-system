@@ -1,4 +1,3 @@
-"""Causal motion-adaptive video sampling at source frame indices."""
 import math
 import time
 import numpy as np

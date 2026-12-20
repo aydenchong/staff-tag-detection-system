@@ -1,4 +1,3 @@
-"""Detector-led staff continuity, conservative motion/appearance gates and offline interpolation."""
 import math
 import time
 from collections import Counter
@@ -53,9 +52,6 @@ def projected_tag(track,box):
 
 
 def independent_hint(track,tag_track,pred):
-    # Only a live Exp22 optical-flow estimate of THIS direct anchor can help
-    # association. A hint that is far from the predicted body is ignored as
-    # unreliable: it cannot start or transfer a staff track.
     if tag_track is None or tag_track["anchor"].frame!=track["last_direct"] or pred is None:
         return None
     point=(float(tag_track["x"]),float(tag_track["y"]))
@@ -70,22 +66,16 @@ def evidence(track,pred,person,frame,idx,args,hint=None,encoder=None):
     distance=math.dist(anti.center(pred),anti.center(box))
     gap=max(1,idx-track["last_obs"])
     diagonal=max(anti.diag(pred),anti.diag(box))
-    # Motion can cover a sizeable fraction of body length in 3 frames.
-    # A low IoU is allowed only within this bounded center-motion gate.
     gate=max(18.,.60*diagonal)+min(25.,5.*gap)
     if distance>gate:return None
     app=anti.similarity(track["anchor_desc"],anti.appearance_descriptor(frame,box))
     overlap=geo.iou(pred,box)
     cosine = reid.gallery_similarity(track.get("gallery", []), encoder.encode(frame,box)) if encoder is not None else None
-    # Deep mismatch vetoes a visually similar distractor. Strong deep matches
-    # can rescue moderate histogram changes, but never override geometry.
     if cosine is not None and cosine < args.reid_min_similarity: return None
     strong_deep = cosine is not None and cosine >= args.reid_strong_similarity
     if app < args.min_body_appearance and not (strong_deep and app >= .45): return None
     if overlap < .08 and app < args.min_body_appearance+.08 and not strong_deep: return None
     if hint is not None:
-        # An estimated tag is NOT a new tag observation: it can only constrain
-        # continuing a previously established body hypothesis.
         pad=5.
         if not base.contains(hint,(box[0]-pad,box[1]-pad,box[2]+pad,box[3]+pad)):
             return None
@@ -103,8 +93,6 @@ def choose_match(track,pred,people,frame,idx,args,hint=None,encoder=None):
 
 
 def update_observation(track,person,idx,args):
-    # Re-detection refreshes motion and the measured body rectangle only.
-    # It does NOT renew the last direct tag age or appearance reference.
     box=person["box"]
     dt=max(1,idx-track["last_obs"])
     measured=(np.asarray(anti.center(box))-np.asarray(anti.center(track["box"])))/dt
@@ -114,8 +102,6 @@ def update_observation(track,person,idx,args):
 
 def local_detect(frame,track,pred,predict,idx,args,hint,encoder=None):
     x,y=anti.center(pred)
-    # The tag-flow hint can shift the search window toward the moving staff
-    # member, but cannot by itself choose a new body.
     if hint is not None:
         px,py=projected_tag(track,pred)
         x+=.6*(hint[0]-px);y+=.6*(hint[1]-py)
@@ -141,10 +127,6 @@ def observation_into(row,box,hid,confirmed,state,source,anchor,confidence):
 
 
 def interpolate(records,max_gap):
-    """Offline fill only between adjacent observed body boxes of the SAME
-    hypothesis, and at most max_gap source frames. Never extrapolate past
-    last body detection or across a loss/conflict/dark frame.
-    """
     left=None
     filled=0
     for row in records:
@@ -159,7 +141,7 @@ def interpolate(records,max_gap):
                 block=records[left["frame"]+1:right["frame"]]
                 if all(r["staff_state"]=="unknown" and r["released_track_id"] is None and not r["dark_frame"] for r in block):
                     a=np.array([left[k] for k in BOX_KEYS]);b=np.array([right[k] for k in BOX_KEYS])
-                    # Only carry stronger status if both endpoints support it.
+                    # Only carry stronger status if both endpoints support it
                     confirmed=bool(left["body_confirmed"] and right["body_confirmed"])
                     for r in block:
                         t=(r["frame"]-left["frame"])/gap
@@ -281,8 +263,6 @@ def track_video(video, anchors, output, args):
                     if detected is not None:
                         same=track is not None and evidence(track,pred,detected,frame,idx,args,None,encoder) is not None
                         strong=base.strong_pair(a,detected,args) and not args.require_two
-                        # Weak conflicting observations must not steal an active
-                        # confirmed path. A strong direct anchor may begin fresh.
                         if track is not None and not same and track["confirmed"] and not strong:
                             why="weak_conflicting_tag_does_not_steal_track"
                         else:
@@ -312,8 +292,6 @@ def track_video(video, anchors, output, args):
                     tag_inset=base.inset((a.x,a.y),direct["box"]) if direct else None,
                     reason=why,global_seconds=gt,roi_seconds=rt))
                 if eligible:print(f"Frame {idx:4d} | {idx/fps:6.2f}s | {why} | tag-body={int(direct is not None)}",flush=True)
-            # Re-detect at most one ROI per due tracking frame; never rely on
-            # stale LK points. No candidate is rendered yet between observations.
             if direct is None and track is not None and idx-max(track["last_obs"],track.get("last_attempt",track["last_obs"]))>=spacing:
                 pred=predicted_box(track,idx,w,h)
                 if pred is None:drop("predicted_body_exited_frame")
@@ -323,8 +301,6 @@ def track_video(video, anchors, output, args):
                     match,why,roi,elapsed=local_detect(frame,track,pred,predict,idx,args,hint,encoder)
                     row.update(recheck_seconds=elapsed,recheck_reason=why)
                     if match is None:
-                        # confirmed tracks only: allow a brief, blank retry;
-                        # no extrapolated boxes, no renewed tag age, no new track.
                         if encoder is not None and track["confirmed"] and track.get("gallery") and (idx-track["last_obs"])/fps < args.reid_grace_seconds:
                             row["association_reason"]="reid_retry_no_box"
                         else:
@@ -337,8 +313,6 @@ def track_video(video, anchors, output, args):
                         events.append(dict(frame=idx,timestamp=idx/fps,hypothesis_id=track["id"],
                                            event="body_redetected",reason=why))
             prev=gray;records.append(row)
-        # Offline only: actual detector observations bound each interpolated
-        # span; after newest observation or on loss, there is no purple carry.
         filled=interpolate(records,spacing)
         write_csv(output/"frame_states.csv",records,list(records[0]))
         write_csv(output/"sample_association.csv",samples,list(samples[0]))

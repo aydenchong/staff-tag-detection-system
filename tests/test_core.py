@@ -1,4 +1,3 @@
-"""Model-independent correctness checks for the selected pipeline."""
 import csv
 from pathlib import Path
 import tempfile

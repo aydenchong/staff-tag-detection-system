@@ -1,4 +1,3 @@
-"""Overhead person detector, tag-centered ROI fallback and exact association."""
 import math
 import time
 from . import geometry as bodyflow
